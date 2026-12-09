@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e1e4e9">
+  <title>테토</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Noto+Sans+KR:wght@500;700;800;900&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/p5.min.js"></script>
+  <script type="module" src="sketch.js"></script>
+</head>
+<body>
+  <main class="studio">
+    <header class="topbar">
+      <div class="utilities">
+        <a class="guide" href="https://kasaneteto.jp/illust-logo/" target="_blank" rel="noopener noreferrer">공식 소재</a>
+      </div>
+    </header>
+    <section class="stage" id="stage">
+      <div class="drawing" id="drawing" aria-label="억양선 그리기"></div>
+      <span class="axis high" aria-hidden="true">＋</span>
+      <span class="axis low" aria-hidden="true">−</span>
+      <figure class="portrait" id="portrait" aria-label="카사네 테토">
+        <div class="rings" aria-hidden="true"></div>
+        <div class="character" id="character" hidden>
+          <img id="avatar" alt="카사네 테토 공식 일러스트" draggable="false">
+          <canvas id="mouth" aria-hidden="true"></canvas>
+        </div>
+      </figure>
+      <div class="editor">
+        <div class="phrase">
+          <label class="sr-only" for="sentence">대사</label>
+          <textarea id="sentence" rows="2" maxlength="140" spellcheck="false" placeholder="대사를 입력하세요.">지금 같이
+갈 거야?</textarea>
+        </div>
+        <div class="controls">
+          <button class="play" id="play">
+            <svg class="play-symbol" aria-hidden="true" viewBox="0 0 16 16"><path d="M4 2.7v10.6L13 8z" fill="currentColor"/></svg>
+            <span id="play-text">재생</span>
+          </button>
+          <button class="original" id="original" hidden>원본</button>
+          <button class="clear" id="clear" title="억양선 지우기" aria-label="억양선 지우기" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 12a7 7 0 1 1 2.1 5M5 12V6m0 6h6"/></svg>
+          </button>
+          <div class="learning">
+            <output id="prediction" aria-label="가까운 말투" hidden></output>
+            <details class="teach" id="teach" hidden>
+              <summary>학습</summary>
+              <div class="choices" role="group" aria-label="이 선의 말투">
+                <button data-style="calm">차분</button>
+                <button data-style="question">질문</button>
+                <button data-style="urgent">재촉</button>
+                <button data-style="hesitant">망설임</button>
+                <button data-style="firm">단호</button>
+                <button data-style="excited">신남</button>
+              </div>
+            </details>
+          </div>
+          <span id="status" role="status"></span>
+        </div>
+        <div class="samples" role="group" aria-labelledby="samples-label">
+          <span id="samples-label">말투 예제</span>
+          <button type="button" data-sample="calm" aria-label="차분 예제 재생" aria-pressed="false">차분</button>
+          <button type="button" data-sample="question" aria-label="질문 예제 재생" aria-pressed="false">질문</button>
+          <button type="button" data-sample="urgent" aria-label="재촉 예제 재생" aria-pressed="false">재촉</button>
+          <button type="button" data-sample="hesitant" aria-label="망설임 예제 재생" aria-pressed="false">망설임</button>
+          <button type="button" data-sample="firm" aria-label="단호 예제 재생" aria-pressed="false">단호</button>
+          <button type="button" data-sample="excited" aria-label="신남 예제 재생" aria-pressed="false">신남</button>
+        </div>
+      </div>
+    </section>
+    <footer class="bottom"><a href="https://kasaneteto.jp/utau/" target="_blank" rel="noopener noreferrer">테토 음원</a><small lang="ja">© 線・小山乃舞世・TWINDRILL</small></footer>
+  </main>
+</body>
+</html>

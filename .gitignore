@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+guide/.build/
+renderer/bin/
+renderer/obj/
+public/vendor/p5.min.js
