@@ -38,7 +38,7 @@ jobs:
           public_script = (
               '<meta name="teto-hosted" content="true">\n'
               '  <script defer src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js" '
-              'integrity="sha256-r1HmIR4GG1rkY/vFwcJy5cpn+lYO01E/3hcyXYN1Bg==" '
+              'integrity="sha256-r1HmIR4GG1rkY/vFw8HCcuXKZ/pWDtNRP94XMl2DdQY=" '
               'crossorigin="anonymous"></script>'
           )
           page.write_text(html.replace(local_script, public_script), encoding='utf-8')
