@@ -7,8 +7,9 @@ const playText = byId("play-text"), prediction = byId("prediction"), teach = byI
 const avatar = byId("avatar"), mouth = byId("mouth"), character = byId("character");
 const sampleButtons = document.querySelectorAll("button[data-sample]");
 const sampleSentence = "지금 같이 갈 거야";
+const hosted = document.querySelector('meta[name="teto-hosted"]') !== null;
 const examples = readExamples();
-let stroke = [], activePointer = null, audioContext, playback;
+let stroke = [], activePointer = null, audioContext, playback, importedRecording;
 let strokeCurve = [], readingRate = 1, renderError = "", repaint = true;
 let mouthOpen = 0, skin = "#f6c8aa", mouthEnabled = false;
 const idle = [[.08,.47],[.16,.49],[.22,.47],[.29,.38],[.34,.37],[.40,.42],[.47,.50],[.52,.51],[.58,.42],[.63,.32],[.69,.29],[.75,.34],[.84,.43],[.94,.38]];
@@ -97,6 +98,7 @@ drawing.addEventListener("pointerdown", event => {
   if (activePointer !== null || event.button !== 0) return;
   activePointer = event.pointerId;
   drawing.setPointerCapture(event.pointerId);
+  importedRecording = null;
   stroke = [];
   addPoint(event);
   updatePrediction();
@@ -116,6 +118,7 @@ function finishStroke(event) {
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
   drawing.addEventListener(type, finishStroke);
 clear.addEventListener("click", () => {
+  importedRecording = null;
   stroke = [];
   repaint = true;
   updatePrediction();
@@ -181,23 +184,65 @@ function showArt() {
   avatar.src = "/api/portrait";
 }
 
-fetch("/api/status").then(response => response.json()).then(info => {
-  if (info.portrait) showArt();
-  if (!info.ready) {
-    renderError = info.error;
+if (hosted) {
+  byId("voice-setup").hidden = false;
+} else {
+  restoreRecording();
+  fetch("/api/status").then(response => response.json()).then(info => {
+    if (info.portrait) showArt();
+    if (!info.ready) {
+      renderError = info.error;
+      status.textContent = renderError;
+    }
+  }).catch(() => {
+    renderError = "로컬 음성 서버를 열어 주세요.";
     status.textContent = renderError;
+  });
+}
+showControl();
+
+function openLocalRecording(recording, points) {
+  const count = Math.min(64, points.length);
+  const trace = Array.from({ length: count }, (_, index) => {
+    const point = points[Math.round(index * (points.length - 1) / Math.max(1, count - 1))];
+    return [Number(point.x.toFixed(4)), Number(point.y.toFixed(4)), Math.round(point.time - points[0].time)];
+  });
+  const url = new URL("http://127.0.0.1:8787/");
+  url.hash = new URLSearchParams({ recording: JSON.stringify({ ...recording, trace }) }).toString();
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function restoreRecording() {
+  const input = new URLSearchParams(location.hash.slice(1)).get("recording");
+  if (!input || input.length > 10000) return;
+  try {
+    const { text, style, rate, pitch, trace } = JSON.parse(input);
+    if (typeof text !== "string" || !text.trim() || text.length > editor.maxLength) return;
+    if (style !== "neutral" && !Object.hasOwn(STYLES, style)) return;
+    if (!Number.isFinite(rate) || rate < .65 || rate > 1.5) return;
+    if (!Array.isArray(pitch) || ![0, 48].includes(pitch.length) ||
+        !pitch.every(point => Number.isFinite(point) && Math.abs(point) <= MAX_PITCH_SHIFT)) return;
+    if (!Array.isArray(trace) || trace.length > 64 || !trace.every(point =>
+        Array.isArray(point) && point.length === 3 && point.every(Number.isFinite) &&
+        point[0] >= 0 && point[0] <= 1 && point[1] >= 0 && point[1] <= 1)) return;
+    editor.value = text;
+    importedRecording = { text, style, rate, pitch };
+    stroke = trace.map(([x, y, time]) => ({ x, y, time }));
+    repaint = true;
+    history.replaceState(null, "", location.pathname + location.search);
+    updatePrediction();
+  } catch {
+    return;
   }
-}).catch(() => {
-  renderError = "로컬 음성 서버를 열어 주세요.";
-  status.textContent = renderError;
-});
+}
 
 function showControl() {
   const loading = Boolean(playback && !playback.source);
   const playingMain = playback?.button === play && !loading;
   const playingOriginal = playback?.button === original && !loading;
   const hasText = Boolean(editor.value.trim());
-  playText.textContent = playingMain ? "정지" : loading && playback.button === play ? "생성 중" : "재생";
+  const label = hosted ? "로컬 재생" : STYLES[importedRecording?.style] ? `${STYLES[importedRecording.style]} 재생` : "재생";
+  playText.textContent = playingMain ? "정지" : loading && playback.button === play ? "생성 중" : label;
   play.classList.toggle("is-playing", playingMain);
   play.disabled = loading || (!hasText && !playingMain);
   original.textContent = playingOriginal ? "원본 정지" : "원본";
@@ -209,6 +254,7 @@ function showControl() {
 }
 
 editor.addEventListener("input", () => {
+  importedRecording = null;
   status.textContent = renderError;
   showControl();
 });
@@ -221,7 +267,7 @@ editor.addEventListener("keydown", event => {
 
 play.addEventListener("click", () => {
   const pitch = strokeCurve.map(value => Math.max(-1, Math.min(1, value)) * MAX_PITCH_SHIFT);
-  playRecording(play, { text: editor.value.trim(), pitch, rate: readingRate });
+  playRecording(play, importedRecording ?? { text: editor.value.trim(), pitch, rate: readingRate });
 });
 original.addEventListener("click", () => playRecording(original, { text: editor.value.trim() }));
 for (const button of sampleButtons) {
@@ -233,6 +279,10 @@ for (const button of sampleButtons) {
 }
 
 async function playRecording(button, { text, style = "neutral", rate = 1, pitch = [] }) {
+  if (hosted) {
+    if (text) openLocalRecording({ text, style, rate, pitch }, button === play && pitch.length ? stroke : []);
+    return;
+  }
   if (playback && !playback.source) return;
   if (playback?.button === button) {
     playback.source.stop();

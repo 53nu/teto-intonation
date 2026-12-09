@@ -1,0 +1,51 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare static site
+        run: |
+          mkdir -p _site/vendor
+          cp public/{index.html,style.css,sketch.js,prosody.js} _site/
+          cp public/vendor/p5-LICENSE.txt _site/vendor/
+          python3 - <<'PY'
+          from pathlib import Path
+
+          page = Path('_site/index.html')
+          html = page.read_text(encoding='utf-8')
+          local_script = '<script defer src="vendor/p5.min.js"></script>'
+          assert html.count(local_script) == 1
+          public_script = (
+              '<meta name="teto-hosted" content="true">\n'
+              '  <script defer src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js" '
+              'integrity="sha256-r1HmIR4GG1rkY/vFwcJy5cpn+lYO01E/3hcyXYN1Bg==" '
+              'crossorigin="anonymous"></script>'
+          )
+          page.write_text(html.replace(local_script, public_script), encoding='utf-8')
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Publish
+        id: publish
+        uses: actions/deploy-pages@v4

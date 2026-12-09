@@ -2,6 +2,8 @@
 
 p5.js 화면에서 한글 문장을 쓰고 선을 그리면 로컬 OpenUtau가 테토 음성으로 읽습니다.
 
+[공개 사이트](https://53nu.github.io/teto-intonation/)에서 설치 없이 선 그리기와 말투 분류를 사용할 수 있습니다. 음성은 아래 설치를 마친 Mac에서 로컬 서버를 실행한 뒤, 공개 사이트의 **로컬 재생** 또는 **말투 예제**를 눌러 이어 들을 수 있습니다. 열린 로컬 탭에서 **재생**을 누르면 됩니다. 입력한 문장과 피치 정보는 로컬 탭으로 전달됩니다.
+
 ## 설치 및 실행
 
 1. macOS 14 이상에서 Python 3.10 이상, Xcode Command Line Tools(`xcode-select --install`), [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)를 설치합니다.

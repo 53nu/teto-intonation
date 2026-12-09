@@ -18,7 +18,7 @@ button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--red); outline-offset: 4px; }
 .studio { max-width: 1920px; min-height: 100svh; margin: auto; padding: 0 clamp(18px, 4vw, 68px); display: flex; flex-direction: column; }
 .topbar { display: flex; align-items: center; justify-content: flex-end; min-height: 86px; }
-.utilities { display: flex; align-items: center; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.utilities { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .guide { border: 1px solid #9ea4ac; border-radius: 99px; padding: 9px 15px; }
 .guide:hover, .bottom a:hover { color: var(--red); }
 .stage {
