@@ -6,7 +6,6 @@ const play = byId("play"), original = byId("original"), clear = byId("clear"), s
 const playText = byId("play-text"), prediction = byId("prediction"), teach = byId("teach");
 const avatar = byId("avatar"), mouth = byId("mouth"), character = byId("character");
 const sampleButtons = document.querySelectorAll("button[data-sample]");
-const sampleSentence = "지금 같이 갈 거야";
 const hosted = document.querySelector('meta[name="teto-hosted"]') !== null;
 const examples = readExamples();
 let stroke = [], activePointer = null, audioContext, playback, importedRecording;
@@ -248,8 +247,9 @@ function showControl() {
   original.textContent = playingOriginal ? "원본 정지" : "원본";
   original.disabled = loading || (!hasText && !playingOriginal);
   for (const button of sampleButtons) {
-    button.disabled = loading;
-    button.setAttribute("aria-pressed", String(playback?.button === button && !loading));
+    const playingSample = playback?.button === button && !loading;
+    button.disabled = loading || (!hasText && !playingSample);
+    button.setAttribute("aria-pressed", String(playingSample));
   }
 }
 
@@ -273,8 +273,7 @@ original.addEventListener("click", () => playRecording(original, { text: editor.
 for (const button of sampleButtons) {
   button.addEventListener("click", () => {
     const style = button.dataset.sample;
-    const text = style === "hesitant" ? "지금… 같이 갈 거야" : sampleSentence;
-    playRecording(button, { text, style, pitch: samplePitch(style) });
+    playRecording(button, { text: editor.value.trim(), style, pitch: samplePitch(style) });
   });
 }
 
