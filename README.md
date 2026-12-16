@@ -1,4 +1,4 @@
-# A Machine’s View of the City
+# sing sing TV Machine
 
 An audiovisual work for Creative Algorithms (2026). A browser watches street footage and turns short-lived object tracks into a Korean chorus. It sings guesses about what is moving, what stopped, and what briefly crossed another track.
 
