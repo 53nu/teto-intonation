@@ -1,15 +1,18 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import functools
 import json
 import math
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
+import time
 import unicodedata
 import uuid
 import webbrowser
@@ -17,6 +20,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from pronunciation import spoken_syllables
+from scene_dialogue import VisionNarrator
 
 ROOT = Path(__file__).resolve().parent
 LIBRARY = Path(os.environ.get("OPENUTAU_ASSEMBLIES", "/Applications/OpenUtau.app/Contents/MacOS"))
@@ -37,6 +41,7 @@ STYLES = {
 PORTRAIT = "official_illust_teto_new.png"
 BUILD_LOCK = threading.Lock()
 RENDER_LOCK = threading.Lock()
+VISION_DIR = Path(os.environ.get("TETO_VISION_DIR", ROOT.parent / ".vision"))
 
 
 class RenderError(Exception):
@@ -103,7 +108,7 @@ def guide_project(text, style, rate):
         return (path / "speech.ustx").read_bytes()
 
 
-def render(build_path, text, style, pitch, rate):
+def render(build_path, text, style, pitch, rate, song, details=False):
     issue = check_ready()
     if issue:
         raise RenderError(issue)
@@ -111,16 +116,39 @@ def render(build_path, text, style, pitch, rate):
         raise RenderError("음성 생성이 진행 중이에요. 잠시 후 다시 눌러 주세요.")
     try:
         renderer = build_renderer(build_path)
-        guide = guide_project(text, style, rate)
+        guide = guide_project("라", "neutral", 1) if song is not None else guide_project(text, style, rate)
         with tempfile.TemporaryDirectory(prefix="teto-render-") as directory:
             path = Path(directory)
             (path / "speech.ustx").write_bytes(guide)
-            (path / "options.json").write_text(json.dumps({"pitch": pitch, "syllables": spoken_syllables(text)}), encoding="utf-8")
-            run([DOTNET, renderer, LIBRARY, SINGERS, path / "cache", path / "speech.ustx",
-                 path / "speech.wav", path / "options.json"], 45, "테토 음성 합성에 실패했어요.")
-            return (path / "speech.wav").read_bytes()
+            (path / "options.json").write_text(json.dumps({
+                "pitch": pitch, "syllables": spoken_syllables(text), "song": song,
+                "lyrics": re.findall("[가-힣]", text) if song is not None else None
+            }), encoding="utf-8")
+            args = [DOTNET, renderer, LIBRARY, SINGERS, build_path / "resampler-cache", path / "speech.ustx",
+                    path / "speech.wav", path / "options.json"]
+            metadata = path / "timing.json"
+            if details:
+                args.append(metadata)
+            began = time.perf_counter()
+            run(args, 45, "테토 음성 합성에 실패했어요.")
+            render_ms = round((time.perf_counter() - began) * 1000)
+            wave = (path / "speech.wav").read_bytes()
+            if details:
+                timing = json.loads(metadata.read_text(encoding="utf-8"))
+                return {"audio": base64.b64encode(wave).decode("ascii"), "renderMs": render_ms, **timing}
+            return wave
     finally:
         RENDER_LOCK.release()
+
+
+def prepare_song(build_path):
+    if check_ready():
+        return
+    try:
+        build_renderer(build_path)
+        guide_project("라", "neutral", 1)
+    except (RenderError, OSError) as error:
+        print(f"song warmup: {error}", flush=True)
 
 
 def validate(payload):
@@ -143,7 +171,23 @@ def validate(payload):
     rate = payload.get("rate", 1)
     if type(rate) not in (int, float) or not math.isfinite(rate) or not .65 <= rate <= 1.5:
         raise ValueError("읽는 속도를 확인해 주세요.")
-    return text, style, pitch, round(rate, 2)
+    song = payload.get("song")
+    if song is not None:
+        if not isinstance(song, dict):
+            raise ValueError("노래 설정을 읽지 못했어요.")
+        bpm, notes = song.get("bpm"), song.get("notes")
+        if (type(bpm) is not int or not 88 <= bpm <= 190 or not isinstance(notes, list)
+                or not 3 <= len(notes) <= 8 or not all(type(note) is int and 53 <= note <= 77 for note in notes)):
+            raise ValueError("노래의 템포와 음높이를 확인해 주세요.")
+        rhythm = song.get("rhythm")
+        if rhythm is not None and (not isinstance(rhythm, list) or not 2 <= len(rhythm) <= 8
+                                   or not all(type(beats) is int and 1 <= beats <= 4 for beats in rhythm)):
+            raise ValueError("음절 길이를 확인해 주세요.")
+        final_beats = song.get("finalBeats", 3)
+        if type(final_beats) is not int or not 1 <= final_beats <= 4:
+            raise ValueError("마지막 음절 길이를 확인해 주세요.")
+        song = {"bpm": bpm, "notes": notes, "rhythm": rhythm, "finalBeats": final_beats}
+    return text, style, pitch, round(rate, 2), song
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -180,7 +224,9 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        if self.path != "/api/render":
+        route = urlsplit(self.path)
+        dialogue = route.path == "/api/dialogue" and not route.query
+        if not dialogue and (route.path != "/api/render" or route.query not in ("", "details=1")):
             return self.send_error(404)
         host = self.headers.get("Host")
         port = self.server.server_port
@@ -190,10 +236,17 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(415)
         try:
             length = int(self.headers.get("Content-Length", 0))
-            if not 1 <= length <= 16000:
+            if not 1 <= length <= (120000 if dialogue else 16000):
                 raise ValueError("요청이 너무 길어요.")
-            params = validate(json.loads(self.rfile.read(length)))
-            self.body(200, render(self.server.build_path, *params), "audio/wav")
+            payload = json.loads(self.rfile.read(length))
+            if dialogue:
+                self.json(200, self.server.narrator.generate(payload))
+            else:
+                params = validate(payload)
+                if route.query:
+                    self.json(200, render(self.server.build_path, *params, details=True))
+                else:
+                    self.body(200, render(self.server.build_path, *params), "audio/wav")
         except (ValueError, UnicodeError) as error:
             self.json(400, {"error": str(error)})
         except RenderError as error:
@@ -208,13 +261,23 @@ def main():
     if not (ROOT / "public/vendor/p5.min.js").is_file():
         parser.exit(1, "p5.js를 찾을 수 없어요. 저장소에서 bash setup.sh를 실행해 주세요.\n")
     url = f"http://127.0.0.1:{args.port}"
+    def terminate(_signal, _frame):
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, terminate)
     with tempfile.TemporaryDirectory(prefix="teto-web-build-") as workspace:
         with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as http:
             http.build_path = Path(workspace)
+            http.narrator = VisionNarrator(VISION_DIR, http.build_path / "vision.log")
+            threading.Thread(target=http.narrator.warm, daemon=True).start()
+            threading.Thread(target=prepare_song, args=(http.build_path,), daemon=True).start()
             print(url, flush=True)
             if args.open:
                 webbrowser.open(url)
-            http.serve_forever()
+            try:
+                http.serve_forever()
+            finally:
+                http.narrator.close()
 
 
 if __name__ == "__main__":

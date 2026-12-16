@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e1e4e9">
+  <title>도시를 바라보는 기계의 시선</title>
+  <link rel="stylesheet" href="stage.css?v=25">
+  <script defer src="vendor/p5.min.js"></script>
+  <script type="module" src="stage.js?v=28"></script>
+</head>
+<body>
+  <main id="stage">
+    <header class="controls">
+      <button id="sample" type="button">샘플 영상</button>
+      <select id="sample-choice" aria-label="샘플 영상 선택">
+        <option value="./stage-tokyo-walk.mp4">도쿄 보행자 거리</option>
+        <option value="./stage-tokyo-night.mp4">도쿄 밤거리</option>
+        <option value="./stage-ny-rain.mp4">비 오는 뉴욕</option>
+        <option value="./stage-paris-street.mp4">파리의 낮 거리</option>
+        <option value="./stage-night-crosswalk.mp4">야간 횡단보도</option>
+        <option value="./stage-walking-cyclists.mp4">자전거와 두 사람</option>
+      </select>
+      <button id="automatic" type="button" aria-pressed="true">자동 재생</button>
+      <label class="slider">전체 음량 <input id="volume" type="range" min="0" max="100" value="65"><output for="volume" id="volume-value">65%</output></label>
+      <button id="speak" type="button" disabled>노래</button>
+      <button id="fullscreen" type="button">전체 화면</button>
+      <details class="work-note">
+        <summary>작품 설명</summary>
+        <div class="work-note-text">
+          <p>도시를 바라보는 한 대의 카메라가 움직임에 번호를 붙이고, 그 기록을 노래한다. 화면에서 한 장면으로 이어지는 움직임은 카메라 안에서 겹치고, 끊기고, 다시 이어지는 조각이 된다.</p>
+          <p>번호는 카메라가 잠시 이어 붙인 기록이다. 흐릿한 색에는 추정이, 빈자리에 남은 잔상에는 방금 놓친 대상이 있다. 카메라가 부르는 것과 당신이 보는 것은 얼마나 닮았을까?</p>
+        </div>
+      </details>
+    </header>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

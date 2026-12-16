@@ -4,3 +4,5 @@ guide/.build/
 renderer/bin/
 renderer/obj/
 public/vendor/p5.min.js
+
+public/stage-*.mp4

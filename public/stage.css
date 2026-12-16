@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light;
+  --red: #d5214b;
+  --ink: #1d1d1d;
+  --page: #e1e4e9;
+  font-family: "Apple SD Gothic Neo", system-ui, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+#stage { position: relative; min-height: 100svh; width: 100%; overflow: hidden; }
+#stage canvas { display: block; position: absolute; inset: 0; }
+#sample-view { position: absolute; left: -2px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: absolute;
+  z-index: 2;
+  top: max(13px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+  right: 20px;
+}
+button, select, .slider, summary {
+  background: #f7f8fa;
+  color: inherit;
+  border: 1px solid #adb2bb;
+  border-radius: 99px;
+  min-height: 35px;
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 12px;
+}
+.slider { display: inline-flex; align-items: center; gap: 8px; }
+.slider input { width: 66px; margin: 0; accent-color: var(--red); }
+.slider output { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
+.work-note { position: relative; }
+.work-note summary { cursor: pointer; align-content: center; }
+.work-note-text {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(300px, 75vw);
+  padding: 10px 14px;
+  background: #f7f8fa;
+  border: 1px solid #adb2bb;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.work-note-text p { margin: 6px 0; }
+@media (max-width: 500px) {
+  .work-note-text { position: fixed; top: auto; right: 20px; margin-top: 6px; }
+}
+button { cursor: pointer; }
+button:disabled { opacity: .42; cursor: default; }
+button[aria-pressed="true"] { color: #901735; border-color: #e7aabd; background: #f7dbe4; }
+button:hover:not(:disabled) { border-color: var(--red); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+#status {
+  z-index: 2;
+  position: absolute;
+  left: 32px;
+  top: var(--status-top, 88px);
+  max-width: calc(100% - 26px);
+  font-size: 13px;
+  margin: 0;
+  color: #fff;
+  background: #242631eb;
+  padding: 7px 11px;
+  border-left: 2px solid var(--red);
+  pointer-events: none;
+}
+#status:empty { display: none; }
