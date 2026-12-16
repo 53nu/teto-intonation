@@ -1,6 +1,6 @@
-# sing sing TV Machine
+# SingSingTV Machine
 
-An audiovisual work for Creative Algorithms (2026). A browser watches street footage and turns short-lived object tracks into a Korean chorus. It sings guesses about what is moving, what stopped, and what briefly crossed another track.
+An audiovisual work for Creative Algorithms (2026). An imagined machine revisits the loneliness of the city through its camera. It turns stops, turns, and disappearances into a Korean chorus of voices that briefly overlap and drift apart.
 
 ## How the performance works
 
