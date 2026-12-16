@@ -31,7 +31,7 @@ Download the clips from their official pages and put muted MP4 copies in the `pu
 | [Traffic on a rainy night](https://mixkit.co/free-stock-video/traffic-on-a-rainy-night-4331/) | `stage-ny-rain.mp4` |
 | [A calm street in Paris](https://mixkit.co/free-stock-video/a-calm-street-in-paris-4348/) | `stage-paris-street.mp4` |
 | [Crosswalk at night](https://mixkit.co/free-stock-video/crosswalk-at-night-2013/) | `stage-night-crosswalk.mp4` |
-| [Two cyclists walking down the street](https://mixkit.co/free-stock-video/two-cyclists-walking-down-the-street-41890/) | `stage-walking-cyclists.mp4` |
+| [Crowds of people cross a street junction](https://mixkit.co/free-stock-video/crowds-of-people-cross-a-street-junction-4401/) | `stage-tokyo-crossing.mp4` |
 
 ## Rights and credits
 
